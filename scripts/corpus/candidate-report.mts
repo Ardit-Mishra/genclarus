@@ -13,7 +13,6 @@ import { buildEvidence } from "../../src/lib/evidence";
 import { claimRejectionReason } from "../../src/lib/grounding";
 import { computeExplanationState } from "../../src/lib/explanation-state";
 import { afDisplay } from "../../src/lib/format-frequency";
-import { parseCondition } from "../../src/lib/clinvar-significance";
 import type { CorpusRecordV2, CorpusManifest } from "../../src/lib/corpus/types";
 import type { VariantFacts } from "../../src/lib/facts";
 
@@ -25,7 +24,7 @@ const cand = new CandidateCorpusStore(CAND);
 function readJson<T>(p: string): T | null { try { return JSON.parse(readFileSync(p, "utf-8")) as T; } catch { return null; } }
 // Containment was lifted 2026-08-03 after the full re-audit, so production serves every committed
 // record as-is. Kept as a stable predicate in case a future incident re-introduces a contained set.
-function isContained(_kind: string, _id: string): boolean {
+function isContained(): boolean {
   return false;
 }
 
@@ -104,11 +103,11 @@ for (const kind of ["gene", "variant"] as const) {
 
     rows.push({
       id: c.id, kind: c.kind,
-      productionContained: isContained(c.kind, c.id),
+      productionContained: isContained(),
       oldRawState: oldRaw,
       candidateRawState,
       // Preflight item 4: the three distinct states.
-      currentProductionView: isContained(c.kind, c.id) ? "source_only (contained)" : oldRaw,
+      currentProductionView: isContained() ? "source_only (contained)" : oldRaw,
       proposedPostPromotion: candidateRawState, // what production WOULD serve once promoted + containment lifted
       oldClaimCount: old?.claims?.length ?? 0,
       candidateDetClaims: det.length, candidateLlmClaims: llm.length,

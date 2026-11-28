@@ -37,7 +37,7 @@ export default function StructureViewer({
   const [pdbId, setPdbId] = useState<string | null>(null);
   const [source, setSource] = useState<Source>("af");
   const [colorMode, setColorMode] = useState<ColorMode>("confidence");
-  const [state, setState] = useState<"loading" | "ready" | "empty">("loading");
+  const [state, setState] = useState<"loading" | "ready" | "empty" | "error">("loading");
 
   const regions = useMemo(() => (entry ? domainRegions(entry.features) : []), [entry]);
 
@@ -57,7 +57,9 @@ export default function StructureViewer({
       setInfo(s);
       setEntry(e);
       setPdbId(e ? pickBestPdb(e.pdbIds) : null);
-    })();
+    })().catch(() => {
+      if (!cancelled) setState("error");
+    });
 
     return () => {
       cancelled = true;
@@ -75,18 +77,28 @@ export default function StructureViewer({
       const pdb = usePdb
         ? await fetchStructurePdb(`https://files.rcsb.org/download/${pdbId}.pdb`)
         : await fetchStructurePdb(info.pdbUrl);
-      if (cancelled || !pdb || !hostRef.current) {
-        setState("empty");
+      if (cancelled || !hostRef.current) return;
+      if (!pdb) {
+        setState("error");
         return;
       }
 
+      // Detect unsupported WebGL before 3Dmol can leave a half-initialized viewer behind.
+      const probe = document.createElement("canvas");
+      const gl = probe.getContext("webgl2") || probe.getContext("webgl");
+      if (!gl) throw new Error("WebGL is unavailable.");
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+
       const $3Dmol = await import("3dmol");
+      if (cancelled || !hostRef.current) return;
       // Reuse a single viewer instance across source switches instead of creating a new one on
       // the same host element each time, which would stack duplicate WebGL canvases.
       if (!viewerRef.current) {
         viewerRef.current = $3Dmol.createViewer(hostRef.current, { backgroundColor: "0x00000000" });
       }
       const viewer = viewerRef.current;
+      // 3Dmol can return undefined after logging a WebGL initialization failure.
+      if (!viewer) throw new Error("Could not initialize the 3D viewer.");
       viewer.removeAllModels();
       viewer.addModel(pdb, "pdb");
       if (usePdb) {
@@ -116,7 +128,12 @@ export default function StructureViewer({
       viewer.render();
       if (inRange) viewer.zoom(0.6, 800);
       if (!cancelled) setState("ready");
-    })();
+    })().catch(() => {
+      if (!cancelled) {
+        viewerRef.current = null;
+        setState("error");
+      }
+    });
 
     return () => {
       cancelled = true;
@@ -127,6 +144,24 @@ export default function StructureViewer({
     return (
       <p className="mt-3 font-mono text-xs text-zinc-400">
         No predicted structure is available for this protein.
+      </p>
+    );
+  }
+
+  if (state === "error") {
+    return (
+      <p role="status" className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+        The 3D view could not be loaded.{" "}
+        <a
+          href={source === "pdb" && pdbId
+            ? `https://www.rcsb.org/structure/${pdbId}`
+            : `https://alphafold.ebi.ac.uk/entry/${uniprot}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-teal-700 underline dark:text-teal-400"
+        >
+          Open the structure directly ↗
+        </a>
       </p>
     );
   }
