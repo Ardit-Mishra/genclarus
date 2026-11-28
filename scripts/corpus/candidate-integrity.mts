@@ -10,7 +10,6 @@ import { buildEvidence } from "../../src/lib/evidence";
 import { claimRejectionReason } from "../../src/lib/grounding";
 import { computeExplanationState } from "../../src/lib/explanation-state";
 import { afDisplay } from "../../src/lib/format-frequency";
-import { parseCondition } from "../../src/lib/clinvar-significance";
 import type { CorpusRecordV2, CorpusManifest, CorpusIdentifiers } from "../../src/lib/corpus/types";
 import type { VariantFacts } from "../../src/lib/facts";
 

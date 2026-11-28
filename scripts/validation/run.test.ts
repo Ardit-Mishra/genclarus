@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { getGeneFacts, getVariantFacts, type GeneFacts, type VariantFacts } from "../../src/lib/facts";
+import { getGeneFacts, getVariantFacts } from "../../src/lib/facts";
 import { readJsonBounded, safeFetch } from "../../src/lib/http";
 import { matrix, type MatrixCase } from "./matrix";
 
@@ -67,7 +67,6 @@ function chosenVariant(hits: Raw[]): Raw | undefined {
 function add(items: Discrepancy[], field: string, derived: unknown, raw: unknown, detail: string, severity: Severity = "suspected-defect") {
   if (JSON.stringify(derived) !== JSON.stringify(raw)) items.push({ severity, field, derived, raw, detail });
 }
-function geneRaw(hit: Raw, field: string): unknown { return hit[field]; }
 function rawGeneLocation(hit: Raw): string {
   const pos = first(hit.genomic_pos as Raw | Raw[] | undefined);
   return pos ? `chr${pos.chr}:${Number(pos.start).toLocaleString()}–${Number(pos.end).toLocaleString()}${pos.strand === -1 || pos.strand === "-1" ? " (−)" : " (+)"}` : "";
@@ -110,7 +109,7 @@ function expectedProtein(hit: Raw): string {
 async function validateVariant(item: MatrixCase): Promise<CaseReport> {
   const clinUrl = `https://myvariant.info/v1/query?q=${encodeURIComponent(`clinvar.rsid:${item.id}`)}&fields=${VARIANT_FIELDS}&size=10`;
   const rawClin = await rawJson(clinUrl); const clinHits = asList(rawClin.data.hits as Raw[] | undefined);
-  let raw = rawClin; let hit = chosenVariant(clinHits); let hasClinvar = Boolean(hit);
+  let raw = rawClin; let hit = chosenVariant(clinHits); const hasClinvar = Boolean(hit);
   if (!hit) { const dbUrl = `https://myvariant.info/v1/query?q=${encodeURIComponent(`dbsnp.rsid:${item.id}`)}&fields=${VARIANT_FIELDS}&size=10`; raw = await rawJson(dbUrl); hit = asList(raw.data.hits as Raw[] | undefined)[0]; }
   const derived = await getVariantFacts(item.id);
   if (!hit) throw new Error("MyVariant returned no record while app returned facts");
