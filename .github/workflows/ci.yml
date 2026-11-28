@@ -4,8 +4,7 @@
 #   build-test  — the correctness gate: full test suite + a clean production build.
 #   audit       — dependency vulnerability scan (fails on high/critical advisories).
 #   secret-scan — gitleaks scans the history/diff for committed credentials (free on public repos).
-#   provenance  — SCHEDULED only: re-audits every shipped claim against the live sources. Kept off
-#                 the push path on purpose; see the job for why.
+#   provenance  — scheduled/manual source audit; also exercises artifact-action upgrade PRs.
 #
 # All free on a public repo. No secrets are needed to build — the app reads its keys at runtime,
 # never at build time, so CI never touches production credentials.
@@ -71,10 +70,15 @@ jobs:
   # live upstream APIs (MyGene, ClinVar, dbSNP, gnomAD), so on a per-push job an upstream blip
   # would fail a build for a reason that has nothing to do with the change. On a schedule, a
   # network flake fails a cron run and nothing else, and a REAL regression still gets caught
-  # within a day. It needs no API key and calls no model.
+  # within a day. Artifact-action upgrade PRs also run this job to validate the upload step.
+  # It needs no API key and calls no model.
   provenance:
     runs-on: ubuntu-latest
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' &&
+       startsWith(github.head_ref, 'dependabot/github_actions/actions/upload-artifact-'))
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -84,7 +88,7 @@ jobs:
       - run: npm ci
       - run: npm run measure:provenance
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: provenance-report
           path: docs/validation/provenance.json
