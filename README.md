@@ -125,10 +125,9 @@ built and Ollama reachable:
 The one miss ("why some adults can digest milk without discomfort" → expected `rs4988235`) is
 reported, not hidden — see the generated report for the full per-query breakdown and why it missed.
 
-## Screenshots
+## Live demo
 
-> Live demo: **[genclarus.com](https://genclarus.com)** — try a gene (`BRCA1`) and a variant (`rs6025`).
-> *(Static screenshots to be added: homepage lookup, per-condition ClinVar breakdown, 3D structure viewer.)*
+> Try it: **[genclarus.com](https://genclarus.com)** — try a gene (`BRCA1`) and a variant (`rs6025`).
 
 ## How to Run Locally
 
