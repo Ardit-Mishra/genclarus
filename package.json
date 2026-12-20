@@ -19,8 +19,8 @@
     "measure:publish": "node scripts/validation/publish.mjs"
   },
   "dependencies": {
-    "3dmol": "^2.5.5",
-    "next": "16.4.5",
+    "3dmol": "^3.0.0",
+    "next": "16.5.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -29,11 +29,11 @@
     "@types/node": "^26",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "eslint": "^10.16.0",
-    "eslint-config-next": "16.4.5",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "16.5.2",
     "tailwindcss": "^4",
-    "tsx": "^4.23.15",
-    "typescript": "^6.0.3",
-    "vitest": "^5.1.0"
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }
